@@ -23,10 +23,16 @@ test('scrubs common profanity, mixed case, repetitions, accents, leetspeak, and 
 
 test('normalizes text and rejects empty, oversized, non-string, and link submissions', () => {
   assert.equal(cleanText('  hello\n world  ', 40, 'Name'), 'hello world');
-  for (const value of ['', ' ', null, {}, 'x'.repeat(501), 'https://example.com', 'www.example.com', 'a@example.com', 'example . com']) {
+  for (const value of ['', ' ', null, {}, 'x'.repeat(501), 'https://example.com', 'www.example.com', 'a@example.com', 'example.com', 'example . com']) {
     assert.throws(() => cleanText(value, 500, 'Message'));
   }
   assert.equal(scrubProfanity('Hello <script>alert(1)</script>'), 'Hello <script>alert(1)</script>');
+});
+
+test('allows sentence punctuation followed by another word', () => {
+  for (const value of ['This aged like milk. GDTBATH', 'Hello. Thanks for visiting.', 'Great work. see you soon.']) {
+    assert.equal(cleanText(value, 500, 'Message'), value);
+  }
 });
 
 function service(options = {}) {

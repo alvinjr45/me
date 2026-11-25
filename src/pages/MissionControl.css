@@ -47,6 +47,24 @@
 .mission-control__profile > p { margin: 10px 0 0; color: #aec4d7; font-size: 12px; line-height: 1.5; }
 .mission-control__profile > p[role='alert'] { color: #ffb5a4; }
 
+.mission-control__site-version { margin-bottom: 20px; border-bottom: 1px solid #293948; }
+.mission-control__site-version h2 { margin: 0; font-size: 15px; }
+.mission-control__site-version p { margin: 8px 0; color: #aec4d7; font-size: 12px; line-height: 1.5; }
+.mission-control__site-version p[role='alert'] { color: #ffb5a4; }
+.mission-control__site-version form { display: grid; gap: 10px; max-width: 420px; margin: 12px 0 18px; }
+.mission-control__site-version label { display: grid; }
+.mission-control__release-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.admin-music__heading, .admin-music__add { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.mission-control__music p, .admin-music__list span { color: #aec4d7; font-size: 12px; }
+.admin-music__add label { display: grid; flex: 1 1 230px; }
+.admin-music__list { margin: 0; padding: 0; list-style: none; }
+.admin-music__list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 0; border-top: 1px solid #293948; overflow-wrap: anywhere; }
+.admin-music__list a { color: #8fd2ff; }
+.admin-music__list span { display: block; margin-top: 4px; }
+.admin-music__actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mission-control__music [role='alert'], .admin-music__errors { color: #ffb5a4; }
+
 .admin-photos__toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 20px; }
 .admin-photos__toolbar h1 { margin: 0; }
 .admin-photos__toolbar p { margin: 8px 0 0; color: #a4b8ca; font-size: 12px; }

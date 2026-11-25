@@ -28,7 +28,8 @@ const response = (status, data) => ({ status, ok: status >= 200 && status < 300,
 function TestDesktop() {
   const navigate = useNavigate();
   const access = useAdminAccess();
-  return <DeviceSettingsContext.Provider value={{ adminAccess: access }}><button onClick={() => navigate('/music')}>Switch to Music</button><button onClick={() => navigate('/admin/new?slug=first-post')}>Return to editor</button><button onClick={access.logout}>Log out of desktop</button>{access.session ? <MissionControl /> : <AdminLogin access={access} />}</DeviceSettingsContext.Provider>;
+  const [release, updateRelease] = React.useState({ version: '1.0.2', release_notes: '' });
+  return <DeviceSettingsContext.Provider value={{ adminAccess: access, siteVersion: { release, updateRelease } }}><button onClick={() => navigate('/music')}>Switch to Music</button><button onClick={() => navigate('/admin/new?slug=first-post')}>Return to editor</button><button onClick={access.logout}>Log out of desktop</button>{access.session ? <MissionControl /> : <AdminLogin access={access} />}</DeviceSettingsContext.Provider>;
 }
 
 function openApp(route = '/admin') {
@@ -51,6 +52,10 @@ beforeEach(() => {
   let albumRows = [{ ...album }];
   global.fetch = jest.fn(async (url, options) => {
     if (url.endsWith('admin-dog-incident')) return response(200, { incident: null });
+    if (url.endsWith('admin-site-version')) {
+      if (options.headers['x-admin-secret'] !== 'test-password') return response(401, { error: 'Unauthorized' });
+      return response(200, { release: JSON.parse(options.body) });
+    }
     if (url.endsWith('admin-photo-library')) {
       const body = options.body instanceof FormData ? Object.fromEntries(options.body.entries()) : JSON.parse(options.body);
       if (body.action === 'delete_photo') {
@@ -90,6 +95,22 @@ afterEach(() => {
   if (savedUrl === undefined) delete process.env.REACT_APP_SUPABASE_URL;
   else process.env.REACT_APP_SUPABASE_URL = savedUrl;
   window.sessionStorage.clear();
+});
+
+test('publishes a validated site version and shows the confirmed release notes', async () => {
+  openApp();
+  await signIn();
+  expect(await screen.findByText('Published version 1.0.2')).toBeInTheDocument();
+
+  fireEvent.change(screen.getByLabelText('New version'), { target: { value: '1.1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish version' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('major.minor.patch');
+
+  fireEvent.change(screen.getByLabelText('New version'), { target: { value: '1.1.0' } });
+  fireEvent.change(screen.getByLabelText('Public release notes (optional)'), { target: { value: 'Fullscreen mode' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Publish version' }));
+  expect(await screen.findByText('Published version 1.1.0')).toBeInTheDocument();
+  expect(screen.getByText('Fullscreen mode')).toBeInTheDocument();
 });
 
 test('keeps the dashboard locked until the server accepts the password, and signs out', async () => {

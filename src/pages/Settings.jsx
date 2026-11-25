@@ -14,7 +14,6 @@ import {
   usePhoneBack
 } from '../components/deviceSettings';
 import { SceneWindow } from '../components/SceneBackground';
-import { emulatorVersion } from '../data/emulatorVersion';
 import './Settings.css';
 
 const settingsCategories = [
@@ -68,7 +67,8 @@ function Settings() {
     setMotion,
     runSystemAction,
     accountName,
-    accountImage
+    accountImage,
+    siteVersion
   } = useContext(DeviceSettingsContext);
 
   usePhoneBack(() => {
@@ -96,7 +96,7 @@ function Settings() {
           ))}
           {visibleCategories.length === 0 && <p className="settings-page__empty" role="status">No matching settings.</p>}
         </nav>
-        <p className="settings-page__version">Version {emulatorVersion}</p>
+        <p className="settings-page__version">{siteVersion?.release ? `Version ${siteVersion.release.version}` : siteVersion?.loading ? 'Loading version...' : 'Version unavailable'}</p>
       </aside>
       <div className="settings-page__detail">
         <header className="settings-page__toolbar">

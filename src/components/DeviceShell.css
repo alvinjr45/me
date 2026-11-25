@@ -1,5 +1,5 @@
 .device-scene {
-  --device-monitor-width: min(1920px, 94vw, calc((92svh - 94px) * 1.72972973 + 26px));
+  --device-monitor-width: min(1920px, 94vw, calc((92svh - 106px) * 1.72972973 + 26px));
   /* Screen ratio plus bezel, chin, stand, and foot; anchors the desk to the monitor. */
   --device-monitor-height: calc((var(--device-monitor-width) - 26px) * 0.578125 + 94px);
   --device-offset-x: 0px;
@@ -28,6 +28,23 @@
   width: var(--device-monitor-width);
   filter: drop-shadow(0 32px 30px rgba(0, 0, 0, 0.5));
 }
+
+.device-scene__fullscreen-toggle {
+  display: block;
+  min-height: 36px;
+  margin: 8px auto 0;
+  padding: 4px 12px;
+  border: 1px solid #ad7556;
+  border-radius: 6px;
+  background: #111923;
+  color: #ffd2b6;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.device-scene__fullscreen-toggle:hover { background: #273545; }
+.device-scene__fullscreen-toggle:focus-visible { outline: 2px solid #8fd2ff; outline-offset: 2px; }
 
 .device-scene__bezel {
   position: relative;
@@ -1624,7 +1641,7 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .device-scene.device-scene--phone {
     --device-monitor-width: min(340px, 46vw);
-    --device-monitor-height: calc(100svh - 32px);
+    --device-monitor-height: calc(100svh - 66px);
     --device-phone-top: 16px;
     --device-phone-bottom: 16px;
     --device-offset-x: 23vw;
@@ -1632,11 +1649,67 @@
   }
 
   @supports (height: 100dvh) {
-    .device-scene.device-scene--phone { --device-monitor-height: calc(100dvh - 32px); }
+    .device-scene.device-scene--phone { --device-monitor-height: calc(100dvh - 66px); }
   }
 
   .device-scene--phone .device-screen__dock { bottom: 22px; gap: 4px; padding-block: 6px; }
   .device-scene--phone .device-screen__dock-app { gap: 6px; }
+}
+
+.device-scene.device-scene[data-fullscreen] {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  z-index: 1000;
+  background: #09131d;
+}
+
+.device-scene[data-fullscreen] > .scene-background,
+.device-scene[data-fullscreen] .device-scene__ambient,
+.device-scene[data-fullscreen] .device-scene__camera,
+.device-scene[data-fullscreen] .device-scene__chin,
+.device-scene[data-fullscreen] .device-scene__stand,
+.device-scene[data-fullscreen] .device-scene__foot,
+.device-scene[data-fullscreen] .device-screen__island { display: none; }
+
+.device-scene[data-fullscreen] .device-scene__monitor,
+.device-scene[data-fullscreen] .device-scene__bezel,
+.device-scene[data-fullscreen] .device-screen {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.device-scene[data-fullscreen] .device-scene__monitor {
+  inset: auto;
+  filter: none;
+}
+
+.device-scene[data-fullscreen] .device-scene__bezel { padding: 0; }
+.device-scene[data-fullscreen] .device-screen { aspect-ratio: auto; clip-path: none; }
+
+.device-scene[data-fullscreen].device-scene--phone .device-screen {
+  --phone-safe-top: calc(44px + env(safe-area-inset-top, 0px));
+  --phone-safe-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+}
+
+.device-scene[data-fullscreen] .device-scene__fullscreen-toggle {
+  position: absolute;
+  z-index: 2;
+  top: calc(3px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 28px;
+  margin: 0;
+}
+
+.device-scene[data-fullscreen].device-scene--phone .device-scene__fullscreen-toggle {
+  min-height: 36px;
 }
 .device-screen[data-wallpaper='plasma'] .device-screen__wallpaper { background: radial-gradient(ellipse at 30% 40%, #d86529, transparent 40%), radial-gradient(ellipse at 70% 65%, #167dc4, transparent 45%), linear-gradient(135deg, #080b21, #291728); }
 .device-screen[data-wallpaper='starlight'] .device-screen__wallpaper { background: radial-gradient(circle, #bfdbff 0 1px, transparent 2px) 0 0 / 59px 73px, radial-gradient(ellipse at 65% 40%, #33477c, #030916 70%); }

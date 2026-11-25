@@ -13,5 +13,11 @@ verify_jwt = false
 [functions.admin-calendar]
 verify_jwt = false
 
+[functions.admin-site-version]
+verify_jwt = false
+
+[functions.admin-music-playlists]
+verify_jwt = false
+
 [functions.youtube-channel]
 verify_jwt = true

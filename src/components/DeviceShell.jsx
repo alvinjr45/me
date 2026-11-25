@@ -19,6 +19,7 @@ import PhoneBackGesture from './PhoneBackGesture';
 import PhoneHomeIndicator from './PhoneHomeIndicator';
 import useAdminAccess from '../lib/useAdminAccess';
 import usePhoneLoginViewport from '../lib/usePhoneLoginViewport';
+import useSiteVersion from '../lib/useSiteVersion';
 import useAdminProfile from '../lib/useAdminProfile';
 import {
   DeviceSettingsContext,
@@ -736,9 +737,11 @@ function DeviceDock({ isPhone, motion, inactive = false, children }) {
 function DeviceShell({ children, home }) {
   const adminAccess = useAdminAccess();
   const adminProfile = useAdminProfile();
+  const siteVersion = useSiteVersion();
   const location = useLocation();
   const navigate = useNavigate();
   const { pathname } = location;
+  const fullscreenButtonRef = useRef(null);
   const screenRef = useRef(null);
   const dragRef = useRef(null);
   const phoneHistoryRef = useRef({ appKey: null, entries: [], pending: null });
@@ -749,6 +752,7 @@ function DeviceShell({ children, home }) {
   const redirectRef = useRef(null);
   const nextZRef = useRef(10);
   const [now, setNow] = useState(() => new Date());
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [viewportIsPhone, setViewportIsPhone] = useState(() => window.matchMedia(phoneMediaQuery).matches);
   const [systemPrefersLight, setSystemPrefersLight] = useState(() => window.matchMedia('(prefers-color-scheme: light)').matches);
   const [windows, setWindows] = useState([]);
@@ -870,6 +874,20 @@ function DeviceShell({ children, home }) {
     const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!isFullscreen) return undefined;
+
+    function handleEscape(event) {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        setIsFullscreen(false);
+        fullscreenButtonRef.current?.focus({ preventScroll: true });
+      }
+    }
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isFullscreen]);
 
   useEffect(() => {
     const media = window.matchMedia(phoneMediaQuery);
@@ -1215,12 +1233,13 @@ function DeviceShell({ children, home }) {
       setMotion,
       accountName,
       adminProfile,
+      siteVersion,
       accountImage: isAdmin ? adminProfile.imageUrl : '',
       adminAccess: { ...adminAccess, logout: () => runSystemAction('logout') },
       runSystemAction,
       registerPhoneBack
     }}>
-    <div data-testid="device-scene" data-motion={motion ? 'on' : 'off'} style={{
+    <div data-testid="device-scene" data-fullscreen={isFullscreen ? 'viewport' : undefined} data-motion={motion ? 'on' : 'off'} style={{
       '--wallpaper-duration-one': `${17 / wallpaperSpeed}s`,
       '--wallpaper-duration-two': `${23 / wallpaperSpeed}s`,
       '--wallpaper-preview-duration': `${8 / wallpaperSpeed}s`,
@@ -1391,6 +1410,14 @@ function DeviceShell({ children, home }) {
         </div>
         <div className="device-scene__stand" aria-hidden="true" />
         <div className="device-scene__foot" aria-hidden="true" />
+        <button
+          type="button"
+          className="device-scene__fullscreen-toggle"
+          ref={fullscreenButtonRef}
+          onClick={() => setIsFullscreen((current) => !current)}
+        >
+          {isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+        </button>
       </div>
     </div>
     </DeviceSettingsContext.Provider>

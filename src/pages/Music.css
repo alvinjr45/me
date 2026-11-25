@@ -562,3 +562,4 @@
   .music-planet__cover,
   .music-planet__label { transition: none; }
 }
+.music-page__status { padding: clamp(1rem, 5cqw, 3rem); }

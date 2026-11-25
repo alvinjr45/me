@@ -6,6 +6,8 @@ import AdminPhotos from './AdminPhotos';
 import AdminCalendar from './AdminCalendar';
 import AdminGuestbook from './AdminGuestbook';
 import AdminProfile from './AdminProfile';
+import AdminSiteVersion from './AdminSiteVersion';
+import AdminMusicPlaylists from './AdminMusicPlaylists';
 import { DeviceSettingsContext } from '../components/deviceSettings';
 import { AppIcon } from '../components/DeviceShell';
 import { requestPhotoLibrary } from '../lib/adminPhotoLibrary';
@@ -17,13 +19,14 @@ const sections = [
   { path: '/admin/photos', title: 'Photos', mark: '03' },
   { path: '/admin/dogs', title: 'Dog incident', mark: '04' },
   { path: '/admin/guestbook', title: 'Guestbook', mark: '05' },
-  { path: '/admin/calendar', title: 'Calendar', mark: '06' }
+  { path: '/admin/calendar', title: 'Calendar', mark: '06' },
+  { path: '/admin/music', title: 'Music', mark: '07' }
 ];
 
 function MissionControl() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { adminAccess: access, adminProfile } = useContext(DeviceSettingsContext);
+  const { adminAccess: access, adminProfile, siteVersion } = useContext(DeviceSettingsContext);
   const secret = access.session?.secret;
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const [lastRoute, setLastRoute] = useState({ pathname: '/admin', search: '' });
@@ -99,6 +102,7 @@ function MissionControl() {
           {activeSection.path === '/admin' && !isEditor && (
             <main className="mission-control__overview">
               <AdminProfile secret={secret} imageUrl={adminProfile?.imageUrl} onChange={(url) => adminProfile?.updateImage(url)} onBusy={setBusy} />
+              {siteVersion && <AdminSiteVersion secret={secret} siteVersion={siteVersion} busy={busy} onBusy={setBusy} />}
               <div className="mission-control__destinations">
                 <button type="button" disabled={busy} onClick={() => navigate('/admin/calendar')}><span>WHAT'S NEXT</span><h2>Calendar</h2><p>Add events and make room for what matters.</p><strong>Manage events &rarr;</strong></button>
                 <button type="button" disabled={busy} onClick={() => navigate('/admin/posts')}><span>PUBLISHING</span><h2>Blog posts</h2><p>Write, edit, and choose what goes live.</p><strong>Manage posts &rarr;</strong></button>
@@ -112,6 +116,7 @@ function MissionControl() {
           <div hidden={isEditor || !['/admin/posts', '/admin/dogs'].includes(activeSection.path)}><Admin access={access} section={activeSection.path === '/admin/dogs' ? 'dogs' : 'posts'} onBusy={setBusy} /></div>
           {activeSection.path === '/admin/guestbook' && <AdminGuestbook secret={secret} onBusy={setBusy} />}
           {calendarOpened && <div hidden={activeSection.path !== '/admin/calendar'}><AdminCalendar secret={secret} onBusy={setBusy} /></div>}
+          {activeSection.path === '/admin/music' && <AdminMusicPlaylists secret={secret} busy={busy} onBusy={setBusy} />}
           {(isEditor || editorSlug !== undefined) && <div hidden={!isEditor}><NewPost key={currentEditorSlug || 'new'} slug={currentEditorSlug} access={access} onBusy={setBusy} /></div>}
           <div hidden={activeSection.path !== '/admin/photos'}>
             {photoStatus === 'loading' && <p className="mission-control__notice" role="status">Loading your photo library...</p>}

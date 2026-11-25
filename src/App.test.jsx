@@ -60,6 +60,38 @@ function expectHomeUrl(historyLength) {
   expect(window.history.length).toBe(historyLength);
 }
 
+test('viewport fullscreen preserves the open app and returns focus on Escape', () => {
+  window.history.replaceState(null, '', '/tech');
+  render(<App />);
+
+  const content = screen.getByRole('heading', { name: 'Tech content' });
+  const scene = screen.getByTestId('device-scene');
+  const toggle = screen.getByRole('button', { name: 'Enter fullscreen' });
+  fireEvent.click(toggle);
+  expect(scene).toHaveAttribute('data-fullscreen', 'viewport');
+  expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBe(toggle);
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(scene).not.toHaveAttribute('data-fullscreen');
+  expect(screen.getByRole('heading', { name: 'Tech content' })).toBe(content);
+  expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toHaveFocus();
+});
+
+test('the fullscreen button uses the viewport even when native fullscreen is available', () => {
+  render(<App />);
+
+  const scene = screen.getByTestId('device-scene');
+  const requestFullscreen = jest.fn();
+  scene.requestFullscreen = requestFullscreen;
+  fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));
+  expect(scene).toHaveAttribute('data-fullscreen', 'viewport');
+  expect(requestFullscreen).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }));
+  expect(scene).not.toHaveAttribute('data-fullscreen');
+  expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
+});
+
 test.each([
   [true, 'Build'],
   [false, 'Build']

@@ -16,7 +16,8 @@ export function cleanText(value: unknown, max: number, label: string) {
   if (typeof value !== 'string' || value.length > max * 4) throw new Error(`${label} is too long or missing.`);
   const text = value.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
   if (!text || [...text].length > max) throw new Error(`${label} must contain 1-${max} characters.`);
-  if (/(?:https?:|www\.|[\p{L}\p{N}-]+\s*[.]\s*[a-z]{2,}(?:\b|\/)|[\w.+-]+@[\w.-]+)/iu.test(text)) {
+  // A spaced domain needs spaces on both sides of the dot to avoid matching sentences.
+  if (/(?:https?:|www\.|[\p{L}\p{N}-]+(?:[.]|\s+[.]\s+)[a-z]{2,}(?:\b|\/)|[\w.+-]+@[\w.-]+)/iu.test(text)) {
     throw new Error('Please leave out links and email addresses.');
   }
   return text;

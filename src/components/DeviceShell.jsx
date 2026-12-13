@@ -792,6 +792,7 @@ function DeviceShell({ children, home }) {
   const accountName = isAdmin ? 'AJ Thompson' : 'Guest';
   const guestDenied = systemState === 'running' && activeKey === 'admin' && !isAdmin;
   const phoneLocked = isPhone && systemState === 'locked';
+  const phoneAppOpen = isPhone && systemState === 'running' && !isHome && !guestDenied && !buildRedirect;
   const currentRoute = `${pathname}${location.search}${location.hash}`;
   const redirectApp = desktopApps.find((app) => app.path === buildRedirect);
   const setWallpaper = useCallback((choice) => {
@@ -1368,9 +1369,9 @@ function DeviceShell({ children, home }) {
             {isPhone ? <PhoneHomeIndicator
               key={pathname}
               screenRef={screenRef}
-              hasApp={!isHome && !guestDenied}
+              hasApp={phoneAppOpen}
               motion={motion}
-              onHome={() => { showDesktop(); navigate('/'); }}
+              onHome={goHome}
             /> : <Link className="device-screen__home-indicator" to="/" aria-label="Return to phone home screen" onClick={showDesktop} />}
             {isPhone && (localPhoneBack || phoneBackState.canGoBack) && !phoneLocked && !guestDenied && <PhoneBackGesture
               key={currentRoute}
@@ -1410,14 +1411,19 @@ function DeviceShell({ children, home }) {
         </div>
         <div className="device-scene__stand" aria-hidden="true" />
         <div className="device-scene__foot" aria-hidden="true" />
-        <button
-          type="button"
-          className="device-scene__fullscreen-toggle"
-          ref={fullscreenButtonRef}
-          onClick={() => setIsFullscreen((current) => !current)}
-        >
-          {isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-        </button>
+        <div className="device-scene__controls">
+          {phoneAppOpen && (
+            <button type="button" className="device-scene__home" onClick={goHome}>Home</button>
+          )}
+          <button
+            type="button"
+            className="device-scene__fullscreen-toggle"
+            ref={fullscreenButtonRef}
+            onClick={() => setIsFullscreen((current) => !current)}
+          >
+            {isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+          </button>
+        </div>
       </div>
     </div>
     </DeviceSettingsContext.Provider>

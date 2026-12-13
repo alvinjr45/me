@@ -67,6 +67,7 @@ test('viewport fullscreen preserves the open app and returns focus on Escape', (
   const content = screen.getByRole('heading', { name: 'Tech content' });
   const scene = screen.getByTestId('device-scene');
   const toggle = screen.getByRole('button', { name: 'Enter fullscreen' });
+  expect(screen.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument();
   fireEvent.click(toggle);
   expect(scene).toHaveAttribute('data-fullscreen', 'viewport');
   expect(screen.getByRole('button', { name: 'Exit fullscreen' })).toBe(toggle);
@@ -90,6 +91,25 @@ test('the fullscreen button uses the viewport even when native fullscreen is ava
   fireEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }));
   expect(scene).not.toHaveAttribute('data-fullscreen');
   expect(screen.getByRole('button', { name: 'Enter fullscreen' })).toBeInTheDocument();
+});
+
+test.each([false, true])('mobile Home returns from an app without changing fullscreen (fullscreen: %s)', (fullscreen) => {
+  window.matchMedia.mockImplementation((query) => ({
+    matches: query.includes('max-width'),
+    addEventListener: jest.fn(), removeEventListener: jest.fn()
+  }));
+  render(<App />);
+  expect(screen.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Unlock as Guest' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Music' }));
+  if (fullscreen) fireEvent.click(screen.getByRole('button', { name: 'Enter fullscreen' }));
+
+  expect(screen.getByRole('link', { name: 'Return to phone home screen' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Home' }));
+  expect(screen.queryByRole('region', { name: 'Music app' })).not.toBeInTheDocument();
+  expect(screen.getByRole('navigation', { name: 'Open a site app' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Home' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: fullscreen ? 'Exit fullscreen' : 'Enter fullscreen' })).toBeInTheDocument();
 });
 
 test.each([

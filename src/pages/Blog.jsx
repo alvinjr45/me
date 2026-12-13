@@ -146,7 +146,8 @@ function Blog() {
                 aria-current={selectedPost?.slug === post.slug ? 'true' : undefined}
                 onClick={() => { setSelectedSlug(post.slug); setReaderOpen(true); }}>
                 <strong>{post.title}</strong>
-                <span className="blog-page__note-preview"><time>{post.date}</time> {post.excerpt}</span>
+                <time className="blog-page__note-date">{post.date}</time>
+                <span className="blog-page__note-preview">{post.excerpt}</span>
                 <span className="blog-page__note-folder"><NoteIcon folder />{post.eyebrow || 'Blog'}</span>
               </button>
             ))}

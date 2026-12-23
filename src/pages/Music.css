@@ -70,53 +70,14 @@
   padding: 1.4rem 1.5rem 0;
 }
 
-.music-system__picker,
-.music-system__motion {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 36px;
-  border: 1px solid #273444;
-  background: #0c1522;
-  color: #bbc9db;
-}
-
-.music-system__picker {
-  position: relative;
-  margin-right: auto;
-  border-radius: 8px;
-  padding: 0 0.65rem;
+.music-system__header > span {
   color: #89ccff;
   font: 0.75rem var(--font-mono);
+  letter-spacing: 0.06em;
 }
 
-.music-system__picker select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-  color-scheme: dark;
-  font: 0.9rem var(--font-sans);
-}
-
-.music-system__motion { width: 36px; padding: 0; border-radius: 50%; }
-.music-system__picker svg,
-.music-system__motion svg { width: 1.12rem; height: 1.12rem; }
-.music-system__picker:hover,
-.music-system__motion:hover { background: #202d3c; color: #fff; }
-.music-system__picker:focus-within,
-.music-system__motion:focus-visible,
-.music-planet:focus-visible,
-.music-experience .music-player__link:focus-visible { outline: 2px solid #89ccff; outline-offset: 2px; }
-.music-experience .music-player__link:focus-visible { outline-offset: -3px; }
-
-@media (pointer: coarse) {
-  .music-system__picker { min-height: 44px; }
-  .music-system__motion { width: 44px; height: 44px; }
-}
+.music-planet:focus-visible { outline: 2px solid #89ccff; outline-offset: 2px; }
+.music-experience .music-player__link:focus-visible { outline: 2px solid #89ccff; outline-offset: -3px; }
 
 .music-profile-link {
   display: inline-flex;
@@ -282,6 +243,30 @@
 }
 
 .music-system__label[data-selected='true'] { color: #ffb683; box-shadow: 0 0 0 1px #ffaf703d; }
+.music-system__label[data-preview='true'] {
+  z-index: 4;
+  width: clamp(92px, 20cqw, 124px);
+  padding: 4px;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #8aacd566, 0 6px 18px #0009;
+}
+
+.music-system__label img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 5px;
+}
+
+.music-system__label[data-preview='true'] > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
 .music-system__label[data-docked] {
   top: 100%;
   max-width: calc(100% - 16px);

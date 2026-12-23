@@ -1,9 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
-import ListRounded from '@mui/icons-material/ListRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
-import PauseRounded from '@mui/icons-material/PauseRounded';
-import PlayArrowRounded from '@mui/icons-material/PlayArrowRounded';
 
 const TAU = Math.PI * 2;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -65,33 +61,52 @@ function findLabelOffset(points, index, label, viewport, previous) {
   const planet = points[index];
   const halfWidth = label.width / 2;
   const halfHeight = label.height / 2;
-  const fits = ({ dx, dy }) => {
+  const limitX = viewport.width / 2 - halfWidth - 4;
+  const limitY = viewport.height / 2 - halfHeight - 4;
+  const score = ({ dx, dy }) => {
     const x = planet.x + dx;
     const y = planet.y + dy;
-    if (Math.abs(x) + halfWidth > viewport.width / 2 - 4
-      || Math.abs(y) + halfHeight > viewport.height / 2 - 3) return false;
-    const clears = (cx, cy, radius) => {
+    if (Math.abs(x) > limitX || Math.abs(y) > limitY) return Infinity;
+    const overlap = (cx, cy, radius) => {
       const gapX = Math.max(0, Math.abs(x - cx) - halfWidth);
       const gapY = Math.max(0, Math.abs(y - cy) - halfHeight);
-      return gapX ** 2 + gapY ** 2 > radius ** 2;
+      return Math.max(0, radius ** 2 - gapX ** 2 - gapY ** 2);
     };
-    return clears(0, 0, viewport.sunRadius + 5)
-      && points.every((point) => clears(point.x, point.y, point.clearance));
+    if (overlap(planet.x, planet.y, planet.clearance)) return Infinity;
+    let total = overlap(0, 0, viewport.sunRadius + 5);
+    for (const point of points) {
+      total += overlap(point.x, point.y, point.clearance);
+      if (!label.hasCover && total > 0) return Infinity;
+    }
+    return total;
   };
 
   // Keep the label on the same side while the planet is moving.
-  if (previous && fits(previous)) return previous;
+  if (previous && score(previous) === 0) return previous;
   const gap = planet.clearance + 2;
   const candidates = [];
   for (const distance of [gap, gap + 8, gap + 16]) {
     for (const sign of [1, -1]) {
       for (const shift of [0, -0.5, 0.5, -1, 1]) {
         candidates.push({ dx: shift * halfWidth, dy: sign * (distance + halfHeight) });
+        if (label.hasCover || shift === 0) {
+          candidates.push({ dx: sign * (distance + halfWidth), dy: shift * halfHeight });
+        }
       }
-      candidates.push({ dx: sign * (distance + halfWidth), dy: 0 });
     }
   }
-  return candidates.find(fits);
+  // Keep the least obstructive position when the cover cannot clear every neighbor.
+  let bestOffset;
+  let leastOverlap = Infinity;
+  for (const candidate of candidates) {
+    const amount = score(candidate);
+    if (amount === 0) return candidate;
+    if (amount < leastOverlap) {
+      bestOffset = candidate;
+      leastOverlap = amount;
+    }
+  }
+  return bestOffset;
 }
 
 function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
@@ -102,17 +117,19 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
   const elapsed = useRef(0);
   const [viewport, setViewport] = useState(null);
   const [visible, setVisible] = useState(false);
-  const [paused, setPaused] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
-  const [pointerInside, setPointerInside] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(REDUCED_MOTION).matches);
   const [hoveredKey, setHoveredKey] = useState(null);
   const [focusedKey, setFocusedKey] = useState(null);
+  const [failedArtwork, setFailedArtwork] = useState(null);
   const count = playlists.length;
   const selectedIndex = playlists.findIndex((playlist) => playlist.key === selectedKey);
   const inspectedKey = hoveredKey ?? focusedKey;
   const inspectedIndex = playlists.findIndex((playlist) => playlist.key === inspectedKey);
   const labelIndex = inspectedIndex >= 0 ? inspectedIndex : selectedIndex;
   const labelTitle = playlists[labelIndex]?.title;
-  const running = visible && !paused && !pointerInside && inspectedIndex < 0;
+  const artwork = playlists[inspectedIndex]?.artwork;
+  const previewArtwork = artwork !== failedArtwork ? artwork : null;
+  const running = visible && !reducedMotion && inspectedIndex < 0;
 
   useLayoutEffect(() => {
     const stage = stageRef.current;
@@ -128,7 +145,7 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
 
   useEffect(() => {
     const media = window.matchMedia(REDUCED_MOTION);
-    const updatePreference = () => setPaused(media.matches);
+    const updatePreference = () => setReducedMotion(media.matches);
     let inView = false;
     const updateVisibility = () => setVisible(inView && !document.hidden);
     const observer = new IntersectionObserver(([entry]) => {
@@ -158,7 +175,7 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
         + (index === labelIndex || index === selectedIndex ? 7 : 2);
     });
     label.removeAttribute('data-docked');
-    const dimensions = { width: label.offsetWidth, height: label.offsetHeight };
+    const dimensions = { width: label.offsetWidth, height: label.offsetHeight, hasCover: Boolean(previewArtwork) };
     let offset;
     let frameId;
     let previousTime = null;
@@ -191,36 +208,20 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
     paint();
     if (running) frameId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frameId);
-  }, [labelIndex, playlists, running, selectedIndex, viewport]);
+  }, [labelIndex, playlists, previewArtwork, running, selectedIndex, viewport]);
 
   return (
     <section className="music-system" aria-label="Orbiting playlist library">
       <header className="music-system__header">
-        <label className="music-system__picker">
-          <ListRounded aria-hidden="true" />
-          {count} {count === 1 ? 'playlist' : 'playlists'}
-          <ExpandMoreRounded aria-hidden="true" />
-          <select aria-label="Jump to a playlist" aria-controls="music-playlist-player"
-            value={selectedKey} onChange={(event) => onSelect(event.target.value)}>
-            {playlists.map((playlist) => (
-              <option key={playlist.key} value={playlist.key}>{playlist.title}</option>
-            ))}
-          </select>
-        </label>
+        <span>{count} {count === 1 ? 'playlist' : 'playlists'}</span>
         <a className="music-profile-link" href={profileUrl} target="_blank" rel="noopener noreferrer"
           aria-label="View AJT3 on Apple Music (opens in a new tab)">
           View AJT3 on Apple Music <OpenInNewRounded aria-hidden="true" />
         </a>
-        <button type="button" className="music-system__motion"
-          aria-label={paused ? 'Resume orbits' : 'Pause orbits'} onClick={() => setPaused(!paused)}>
-          {paused ? <PlayArrowRounded /> : <PauseRounded />}
-        </button>
       </header>
 
       <div className="music-system__stage" ref={stageRef} role="group" aria-label="Playlist planets"
-        data-motion={running ? 'running' : 'paused'}
-        onPointerEnter={(event) => setPointerInside(event.pointerType !== 'touch')}
-        onPointerLeave={() => { setPointerInside(false); setHoveredKey(null); }}>
+        data-motion={running ? 'running' : 'paused'}>
         <div className="music-system__stars" aria-hidden="true">
           {stars.map((star, index) => <i key={index} style={star} />)}
         </div>
@@ -251,7 +252,13 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
           </button>
         ))}
         <span className="music-system__label" ref={labelRef} aria-hidden="true"
-          data-selected={labelIndex === selectedIndex}>{labelTitle}</span>
+          data-selected={labelIndex === selectedIndex} data-preview={Boolean(previewArtwork)}>
+          {previewArtwork && (
+            <img key={previewArtwork} src={previewArtwork} alt="" decoding="async"
+              onError={() => setFailedArtwork(previewArtwork)} />
+          )}
+          <span>{labelTitle}</span>
+        </span>
       </div>
     </section>
   );

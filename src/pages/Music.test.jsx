@@ -72,6 +72,8 @@ test('keeps all playlists in orbit and shows one label while inspecting or selec
   const stage = within(await screen.findByRole('group', { name: 'Playlist planets' }));
   const planets = stage.getAllByRole('button');
   expect(planets).toHaveLength(24);
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Pause orbits' })).not.toBeInTheDocument();
   expect(new Set(planets.map((planet) => planet.style.transform)).size).toBe(24);
   expect(stage.getAllByText(/^Mix /)).toHaveLength(1);
   fireEvent.pointerOver(planets[7]);
@@ -79,31 +81,54 @@ test('keeps all playlists in orbit and shows one label while inspecting or selec
   expect(planets[0]).toHaveAttribute('aria-pressed', 'true');
   fireEvent.click(planets[7]);
   fireEvent.pointerOut(planets[7]);
-  const picker = screen.getByRole('combobox', { name: 'Jump to a playlist' });
-  expect(picker).toHaveValue('playlist-7');
   expect(screen.getByRole('heading', { name: 'Mix 8' })).toBeInTheDocument();
-  fireEvent.change(picker, { target: { value: 'playlist-23' } });
+  fireEvent.click(planets[23]);
   expect(planets[23]).toHaveAttribute('aria-pressed', 'true');
   expect(stage.getByText('Mix 24')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Open Mix 24 playlist in Apple Music/ })).toHaveAttribute('href', playlists[23].url);
 });
 
-test('starts still for reduced motion and pauses without resetting the current orbit', async () => {
+test('only hovering a planet pauses the orbits and previews its cover without selecting it', async () => {
   jest.useFakeTimers();
-  window.matchMedia.mockReturnValue({ matches: true, addEventListener: jest.fn(), removeEventListener: jest.fn() });
-  playlistResponse(playlists);
+  const artwork = '/covers/mix-2.jpg';
+  playlistResponse([playlists[0], { ...playlists[1], artwork }]);
   render(<Music />);
-  const planet = await screen.findByRole('button', { name: 'Open Mix 1 playlist' });
+  const stage = await screen.findByRole('group', { name: 'Playlist planets' });
+  const [planet, other] = within(stage).getAllByRole('button');
+  fireEvent.pointerOver(stage);
   const initial = planet.style.transform;
   act(() => jest.advanceTimersByTime(100));
+  const moving = planet.style.transform;
+  expect(moving).not.toBe(initial);
+
+  fireEvent.pointerOver(other);
+  expect(within(stage).getByAltText('')).toHaveAttribute('src', artwork);
+  expect(planet).toHaveAttribute('aria-pressed', 'true');
+  act(() => jest.advanceTimersByTime(100));
+  expect(planet.style.transform).toBe(moving);
+
+  fireEvent.pointerOut(other, { relatedTarget: stage });
+  expect(within(stage).queryByAltText('')).not.toBeInTheDocument();
+  expect(planet.style.transform).toBe(moving);
+  act(() => jest.advanceTimersByTime(100));
+  expect(planet.style.transform).not.toBe(moving);
+});
+
+test('respects reduced motion and falls back to the playlist title if artwork fails', async () => {
+  jest.useFakeTimers();
+  window.matchMedia.mockReturnValue({ matches: true, addEventListener: jest.fn(), removeEventListener: jest.fn() });
+  playlistResponse([playlists[0], { ...playlists[1], artwork: '/covers/unavailable.jpg' }]);
+  render(<Music />);
+  const stage = within(await screen.findByRole('group', { name: 'Playlist planets' }));
+  const [planet, other] = stage.getAllByRole('button');
+  const initial = planet.style.transform;
+  fireEvent.pointerOver(other);
+  fireEvent.error(stage.getByAltText(''));
+  expect(stage.queryByAltText('')).not.toBeInTheDocument();
+  expect(stage.getByText('Mix 2')).toBeInTheDocument();
+  fireEvent.pointerOut(other);
+  act(() => jest.advanceTimersByTime(100));
   expect(planet.style.transform).toBe(initial);
-  fireEvent.click(screen.getByRole('button', { name: 'Resume orbits' }));
-  act(() => jest.advanceTimersByTime(100));
-  const moved = planet.style.transform;
-  expect(moved).not.toBe(initial);
-  fireEvent.click(screen.getByRole('button', { name: 'Pause orbits' }));
-  act(() => jest.advanceTimersByTime(100));
-  expect(planet.style.transform).toBe(moved);
 });
 
 test('returns to the same mobile playlist after closing its detail screen', async () => {

@@ -29,7 +29,7 @@ swapMobilePlaylists('thug', 'hm');
 swapMobilePlaylists('funk', 'jermaine');
 swapMobilePlaylists('baby', 'workout');
 
-function MusicPlaylistPlayer({ playlist, id, titleId, titleRef, showMore = false }) {
+function MusicPlaylistPlayer({ playlist, id, titleId, titleRef, showMore = false, desktop = false }) {
   const playlistUrl = playlist.url || playlist.src.replace('embed.music.apple.com', 'music.apple.com');
 
   return (
@@ -40,13 +40,16 @@ function MusicPlaylistPlayer({ playlist, id, titleId, titleRef, showMore = false
         <div key={playlist.key} className="music-player__preview">
           {playlist.artwork && <img className="music-player__artwork" src={playlist.artwork} alt={`${playlist.title} cover`}
             onError={(event) => { event.currentTarget.hidden = true; }} />}
+          {desktop && <span className="music-player__eyebrow">Playlist preview <OpenInNewRounded aria-hidden="true" /></span>}
           <h2 id={titleId} ref={titleRef} tabIndex={titleRef ? -1 : undefined}
             className="music-player__title" aria-live="polite">{playlist.title}</h2>
-          <div className="music-player__controls" aria-hidden="true">
-            <span className="music-player__control"><FastRewindRounded /></span>
-            <span className="music-player__control music-player__control--play"><PlayArrowRounded /></span>
-            <span className="music-player__control"><SkipNextRounded /></span>
-          </div>
+          {!desktop && (
+            <div className="music-player__controls" aria-hidden="true">
+              <span className="music-player__control"><FastRewindRounded /></span>
+              <span className="music-player__control music-player__control--play"><PlayArrowRounded /></span>
+              <span className="music-player__control"><SkipNextRounded /></span>
+            </div>
+          )}
           <ol className="music-player__tracks" aria-label={`${playlist.title} song preview`}>
             {playlist.tracks.map((track, index) => (
               <li key={`${track.id}-${index}`}>
@@ -192,7 +195,7 @@ function Music() {
       <section className="music-experience" aria-label="Music library">
         <MusicSolarSystem playlists={musicPlaylists} selectedKey={current.key} onSelect={setSelectedKey}
           profileUrl={APPLE_MUSIC_PROFILE_URL} />
-        <MusicPlaylistPlayer id="music-playlist-player" playlist={current} />
+        <MusicPlaylistPlayer id="music-playlist-player" playlist={current} desktop />
       </section>
     </main>
   );

@@ -63,50 +63,44 @@ function findLabelOffset(points, index, label, viewport, previous) {
   const halfHeight = label.height / 2;
   const limitX = viewport.width / 2 - halfWidth - 4;
   const limitY = viewport.height / 2 - halfHeight - 4;
-  const score = ({ dx, dy }) => {
+  const fits = ({ dx, dy }) => {
     const x = planet.x + dx;
     const y = planet.y + dy;
-    if (Math.abs(x) > limitX || Math.abs(y) > limitY) return Infinity;
-    const overlap = (cx, cy, radius) => {
+    if (Math.abs(x) > limitX || Math.abs(y) > limitY) return false;
+    const clears = (cx, cy, radius) => {
       const gapX = Math.max(0, Math.abs(x - cx) - halfWidth);
       const gapY = Math.max(0, Math.abs(y - cy) - halfHeight);
-      return Math.max(0, radius ** 2 - gapX ** 2 - gapY ** 2);
+      return gapX ** 2 + gapY ** 2 >= radius ** 2;
     };
-    if (overlap(planet.x, planet.y, planet.clearance)) return Infinity;
-    let total = overlap(0, 0, viewport.sunRadius + 5);
-    for (const point of points) {
-      total += overlap(point.x, point.y, point.clearance);
-      if (!label.hasCover && total > 0) return Infinity;
-    }
-    return total;
+    return clears(0, 0, viewport.sunRadius + 5)
+      && points.every((point) => clears(point.x, point.y, point.clearance));
   };
 
   // Keep the label on the same side while the planet is moving.
-  if (previous && score(previous) === 0) return previous;
+  if (previous && fits(previous)) return previous;
   const gap = planet.clearance + 2;
   const candidates = [];
   for (const distance of [gap, gap + 8, gap + 16]) {
     for (const sign of [1, -1]) {
       for (const shift of [0, -0.5, 0.5, -1, 1]) {
         candidates.push({ dx: shift * halfWidth, dy: sign * (distance + halfHeight) });
-        if (label.hasCover || shift === 0) {
-          candidates.push({ dx: sign * (distance + halfWidth), dy: shift * halfHeight });
-        }
       }
+      candidates.push({ dx: sign * (distance + halfWidth), dy: 0 });
     }
   }
-  // Keep the least obstructive position when the cover cannot clear every neighbor.
-  let bestOffset;
-  let leastOverlap = Infinity;
-  for (const candidate of candidates) {
-    const amount = score(candidate);
-    if (amount === 0) return candidate;
-    if (amount < leastOverlap) {
-      bestOffset = candidate;
-      leastOverlap = amount;
-    }
-  }
-  return bestOffset;
+  return candidates.find(fits);
+}
+
+function positionCover(button, planet, viewport, size, labelHeight) {
+  // Center the artwork on the planet, shifting only enough to clear the window edges.
+  const limitX = (viewport.width - size) / 2 - 6;
+  const limitY = (viewport.height - size) / 2 - 6;
+  const dx = Math.max(-limitX, Math.min(limitX, planet.x)) - planet.x;
+  const dy = Math.max(-limitY, Math.min(limitY, planet.y)) - planet.y;
+  button.style.setProperty('--preview-x', `${dx}px`);
+  button.style.setProperty('--preview-y', `${dy}px`);
+  const below = planet.y + dy + labelHeight + 6 <= limitY;
+  return { dx, dy: dy + (below ? 1 : -1) * (size / 2 + 6 + labelHeight / 2) };
 }
 
 function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
@@ -167,6 +161,8 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
     const stage = stageRef.current;
     const label = labelRef.current;
     const { planets, scale, targetSize } = createPlanets(playlists.length, viewport.width, viewport.height);
+    const previewSize = Math.min(144, Math.max(104, Math.min(viewport.width, viewport.height) * 0.3));
+    stage.style.setProperty('--preview-size', `${previewSize}px`);
     stage.style.setProperty('--planet-scale', scale);
     stage.style.setProperty('--planet-target', `${targetSize}px`);
     planets.forEach((planet, index) => {
@@ -175,7 +171,7 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
         + (index === labelIndex || index === selectedIndex ? 7 : 2);
     });
     label.removeAttribute('data-docked');
-    const dimensions = { width: label.offsetWidth, height: label.offsetHeight, hasCover: Boolean(previewArtwork) };
+    const dimensions = { width: label.offsetWidth, height: label.offsetHeight };
     let offset;
     let frameId;
     let previousTime = null;
@@ -189,10 +185,12 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
         button.style.transform = `translate3d(${planet.x}px, ${planet.y}px, 0) translate(-50%, -50%)`;
         button.style.setProperty('--light-angle', `${Math.atan2(planet.y, planet.x)}rad`);
       });
-      offset = findLabelOffset(planets, labelIndex, dimensions, viewport, offset);
+      const planet = planets[labelIndex];
+      offset = previewArtwork
+        ? positionCover(planetRefs.current[labelIndex], planet, viewport, previewSize, dimensions.height)
+        : findLabelOffset(planets, labelIndex, dimensions, viewport, offset);
       label.toggleAttribute('data-docked', !offset);
       if (offset) {
-        const planet = planets[labelIndex];
         label.style.transform = `translate(${planet.x + offset.dx}px, ${planet.y + offset.dy}px) translate(-50%, -50%)`;
       } else {
         label.style.transform = 'translateX(-50%)';
@@ -229,6 +227,7 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
         {playlists.map((playlist, index) => (
           <button key={playlist.key} type="button" className="music-planet"
             ref={(element) => { planetRefs.current[index] = element; }}
+            data-preview={index === inspectedIndex && Boolean(previewArtwork)}
             aria-label={`Open ${playlist.title} playlist`} aria-pressed={selectedKey === playlist.key}
             aria-controls="music-playlist-player" onClick={() => onSelect(playlist.key)}
             onPointerEnter={(event) => {
@@ -248,16 +247,16 @@ function MusicSolarSystem({ playlists, selectedKey, onSelect, profileUrl }) {
             <span className="music-planet__sphere" aria-hidden="true">
               <span className="music-planet__surface" />
               {hasRings(index) && <span className="music-planet__rings" />}
+              {index === inspectedIndex && previewArtwork && (
+                <img className="music-planet__cover" key={previewArtwork} src={previewArtwork}
+                  alt="" decoding="async" onError={() => setFailedArtwork(previewArtwork)} />
+              )}
             </span>
           </button>
         ))}
         <span className="music-system__label" ref={labelRef} aria-hidden="true"
           data-selected={labelIndex === selectedIndex} data-preview={Boolean(previewArtwork)}>
-          {previewArtwork && (
-            <img key={previewArtwork} src={previewArtwork} alt="" decoding="async"
-              onError={() => setFailedArtwork(previewArtwork)} />
-          )}
-          <span>{labelTitle}</span>
+          {labelTitle}
         </span>
       </div>
     </section>

@@ -88,7 +88,7 @@ test('keeps all playlists in orbit and shows one label while inspecting or selec
   expect(screen.getByRole('link', { name: /Open Mix 24 playlist in Apple Music/ })).toHaveAttribute('href', playlists[23].url);
 });
 
-test('only hovering a planet pauses the orbits and previews its cover without selecting it', async () => {
+test('keeps the preview open over its cover and selects the playlist when the cover is clicked', async () => {
   jest.useFakeTimers();
   const artwork = '/covers/mix-2.jpg';
   playlistResponse([playlists[0], { ...playlists[1], artwork }]);
@@ -101,14 +101,26 @@ test('only hovering a planet pauses the orbits and previews its cover without se
   const moving = planet.style.transform;
   expect(moving).not.toBe(initial);
 
+  const position = other.style.transform;
   fireEvent.pointerOver(other);
-  expect(within(stage).getByAltText('')).toHaveAttribute('src', artwork);
+  const cover = within(other).getByAltText('');
+  expect(cover).toHaveAttribute('src', artwork);
+  expect(other.style.transform).toBe(position);
+  expect(other).toHaveAttribute('data-preview', 'true');
   expect(planet).toHaveAttribute('aria-pressed', 'true');
+  fireEvent(other, new MouseEvent('pointerout', { bubbles: true, relatedTarget: cover }));
+  fireEvent(cover, new MouseEvent('pointerover', { bubbles: true, relatedTarget: other }));
   act(() => jest.advanceTimersByTime(100));
+  expect(cover).toBeInTheDocument();
   expect(planet.style.transform).toBe(moving);
 
-  fireEvent.pointerOut(other, { relatedTarget: stage });
+  fireEvent.click(cover);
+  expect(other).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('heading', { name: 'Mix 2' })).toBeInTheDocument();
+  expect(cover).toBeInTheDocument();
+  fireEvent.pointerOut(cover, { relatedTarget: stage });
   expect(within(stage).queryByAltText('')).not.toBeInTheDocument();
+  expect(other).toHaveAttribute('data-preview', 'false');
   expect(planet.style.transform).toBe(moving);
   act(() => jest.advanceTimersByTime(100));
   expect(planet.style.transform).not.toBe(moving);
